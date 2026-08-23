@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tulips</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@200;300;400;500&family=Caveat:wght@500;600&display=swap');
+
+  :root{
+    --ink:#3a2b28;
+    --red:#c0304a;
+    --red-soft:#e0566a;
+    --pink:#f0a3b5;
+    --white-tulip:#f7f3ec;
+    --purple:#b490c8;
+    --yellow:#f0c46a;
+    --stem:#5c8a52;
+    --gold:#e9c98a;
+    --cream:#fffaf3;
+    --line:rgba(58,43,40,0.14);
+    --paper-shadow:0 20px 55px rgba(90,50,40,0.16);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  html.no-scroll, html.no-scroll body{ overflow:hidden; height:100%; }
+
+  body{
+    background:#f7ead9;
+    color:var(--ink);
+    font-family:'Jost',sans-serif;
+    overflow-x:hidden;
+  }
+
+  /* ===================== CINEMATIC INTRO ===================== */
+  #intro{
+    position:fixed;
+    inset:0;
+    z-index:100;
+    background:#08090a;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+
+  #intro canvas{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+  }
+
+  #intro.zoom-exit{
+    opacity:0;
+    transform:scale(1.15);
+    pointer-events:none;
+  }
+
+  #intro.hidden{ display:none; }
+
+  .intro-content{
+    position:relative;
+    z-index:2;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:0 6vw;
+  }
+
+  .intro-title{
+    font-family:'Playfair Display',serif;
+    font-weight:600;
+    letter-spacing:0.18em;
+    font-size:clamp(2.6rem,9vw,5.5rem);
+    color:#f7ecd9;
+    text-shadow:0 0 60px rgba(224,86,106,0.35);
+    opacity:0;
+    transform:translateY(16px);
+  }
+
+  .intro-title.show{
+    animation:riseIn 1.3s ease forwards;
+  }
+
+  .intro-quote{
+    margin-top:1.6rem;
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic;
+    font-size:clamp(1rem,2.2vw,1.3rem);
+    color:#d8c3ad;
+    max-width:34ch;
+    line-height:1.75;
+    opacity:0;
+    transform:translateY(14px);
+  }
+
+  .intro-quote.show{
+    animation:riseIn 1.2s ease forwards;
+    animation-delay:0.35s;
+  }
+
+  @keyframes riseIn{
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .enter-btn{
+    font-family:'Jost',sans-serif;
+    font-size:0.72rem;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:999px;
+    padding:1.05rem 2.4rem;
+    border:1px solid rgba(247,236,217,0.35);
+    background:linear-gradient(180deg,rgba(224,86,106,0.16),rgba(224,86,106,0.05));
+    color:#f7ecd9;
+    transition:border-color 0.4s ease, box-shadow 0.4s ease, transform 0.3s ease, background 0.4s ease;
+  }
+
+  .enter-btn:hover, .enter-btn:focus-visible{
+    border-color:var(--red-soft);
+    box-shadow:0 0 30px rgba(224,86,106,0.4);
+    background:linear-gradient(180deg,rgba(224,86,106,0.3),rgba(224,86,106,0.12));
+    transform:translateY(-2px);
+  }
+
+  #walkBtn{
+    margin-top:2.8rem;
+    opacity:0;
+    transform:translateY(14px);
+  }
+
+  #walkBtn.show{
+    animation:riseIn 1.1s ease forwards;
+    animation-delay:0.7s;
+  }
+
+  .intro-skip{
+    position:absolute;
+    bottom:2.2rem;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:3;
+    font-family:'Jost',sans-serif;
+    font-size:0.6rem;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    color:#c9b79f;
+    background:none;
+    border:none;
+    border-bottom:1px solid rgba(201,183,159,0.4);
+    padding-bottom:2px;
+    cursor:pointer;
+    opacity:0;
+    animation:riseIn 0.8s ease forwards;
+    animation-delay:1.4s;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    #intro{ transition:none; }
+    .intro-title, .intro-quote, #walkBtn, .intro-skip{
+      animation:none !important;
+      opacity:1 !important;
+      transform:none !important;
+    }
+  }
+
+  /* ===================== MAIN SCENE ===================== */
+  canvas#field{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:0;
+  }
+
+  .vignette{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(30,15,15,0.18) 100%);
+  }
+
+  main{position:relative; z-index:2;}
+
+  .scene-section{
+    position:relative;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:14vh 6vw;
+  }
+
+  .eyebrow{
+    font-family:'Jost',sans-serif;
+    letter-spacing:0.5em;
+    text-transform:uppercase;
+    font-size:0.62rem;
+    color:#8a5a63;
+    opacity:0.85;
+    margin-bottom:1.6rem;
+    text-shadow:0 1px 14px rgba(255,250,243,0.6);
+  }
+
+  .scene-label{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0.5rem;
+    margin-bottom:4vh;
+  }
+
+  .roman{
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic;
+    font-size:1rem;
+    color:#a8455a;
+    letter-spacing:0.3em;
+    text-shadow:0 1px 14px rgba(255,250,243,0.6);
+  }
+
+  .scene-name{
+    font-family:'Playfair Display',serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:clamp(1.9rem,4.4vw,3rem);
+    color:#4a2a30;
+    text-shadow:0 1px 20px rgba(255,250,243,0.55);
+  }
+
+  .gold-divider{
+    width:64px;
+    height:1px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+    margin:0 auto 4vh;
+    opacity:0.8;
+  }
+
+  /* ---------- POEM CARDS ---------- */
+  .poem-stack{
+    display:flex;
+    flex-direction:column;
+    gap:5vh;
+    width:min(600px,90vw);
+  }
+
+  .poem-card{
+    background:linear-gradient(180deg,rgba(255,250,243,0.72),rgba(255,250,243,0.58));
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:2.2rem clamp(1.4rem,4vw,2.6rem);
+    box-shadow:var(--paper-shadow);
+    opacity:0;
+    transform:translateY(30px);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+    backdrop-filter:blur(6px);
+  }
+
+  .poem-card.visible{ opacity:1; transform:translateY(0); }
+  .poem-card.centerpiece{
+    background:linear-gradient(180deg,rgba(255,250,243,0.85),rgba(255,240,232,0.75));
+    box-shadow:0 26px 70px rgba(120,40,55,0.22);
+  }
+
+  .poem-card p{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:400;
+    font-size:clamp(1.1rem,2.2vw,1.42rem);
+    line-height:1.85;
+    color:#4a332e;
+    text-align:left;
+  }
+
+  .poem-card p + p{ margin-top:0.55rem; }
+
+  .note{
+    display:inline-block;
+    margin-top:1rem;
+    font-family:'Caveat',cursive;
+    font-size:1.2rem;
+    color:var(--red);
+    opacity:0.85;
+  }
+
+  /* ---------- FINAL ---------- */
+  .final{padding-top:16vh;}
+
+  .final .eyebrow, .final .scene-name{
+    text-shadow:0 1px 20px rgba(0,0,0,0.5);
+    color:#f2e4d8;
+  }
+  .final .roman{ text-shadow:0 1px 14px rgba(0,0,0,0.5); color:var(--pink); }
+
+  .final-quote p{
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic;
+    font-size:clamp(1.15rem,2.5vw,1.6rem);
+    line-height:1.95;
+    color:#f2e4d8;
+    max-width:30ch;
+    margin:0 auto 1.2rem;
+    text-shadow:0 2px 20px rgba(0,0,0,0.4);
+  }
+
+  .final-title{
+    margin-top:3.2rem;
+    font-family:'Playfair Display',serif;
+    font-weight:600;
+    letter-spacing:0.1em;
+    font-size:clamp(2.4rem,7vw,4.6rem);
+    color:#f7ecd9;
+    text-shadow:0 0 50px rgba(224,86,106,0.35);
+  }
+
+  .final-sub{
+    margin-top:1rem;
+    font-family:'Cormorant Garamond',serif;
+    font-style:italic;
+    font-size:clamp(0.95rem,2vw,1.15rem);
+    color:#d8c3ad;
+  }
+
+  #beginAgain{ margin-top:2.6rem; }
+
+  footer{
+    position:relative;
+    z-index:2;
+    text-align:center;
+    padding:5vh 0 6vh;
+    font-size:0.6rem;
+    letter-spacing:0.35em;
+    text-transform:uppercase;
+    color:#d8c3ad;
+    opacity:0.65;
+  }
+
+  .scroll-cue{
+    position:absolute;
+    bottom:3rem;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:0.6rem;
+    letter-spacing:0.4em;
+    text-transform:uppercase;
+    color:#8a5a63;
+    opacity:0.65;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:0.6rem;
+  }
+  .scroll-cue::after{
+    content:'';
+    width:1px;
+    height:28px;
+    background:linear-gradient(#c8586b,transparent);
+    animation:drip 2.3s ease-in-out infinite;
+  }
+
+  .hint-note{
+    position:absolute;
+    bottom:1.1rem;
+    left:50%;
+    transform:translateX(-50%);
+    font-family:'Caveat',cursive;
+    font-size:1rem;
+    color:#a8687a;
+    opacity:0.7;
+  }
+  @keyframes drip{
+    0%{opacity:0;transform:scaleY(0);transform-origin:top;}
+    40%{opacity:1;transform:scaleY(1);transform-origin:top;}
+    100%{opacity:0;transform:scaleY(1);transform-origin:bottom;}
+  }
+
+  /* ---------- tulip click note ---------- */
+  .tulip-note{
+    position:fixed;
+    z-index:8;
+    max-width:220px;
+    background:rgba(20,14,12,0.92);
+    border:1px solid rgba(247,236,217,0.2);
+    border-radius:8px;
+    padding:0.7rem 0.95rem;
+    font-family:'Caveat',cursive;
+    font-size:1.1rem;
+    line-height:1.3;
+    color:#f7ecd9;
+    opacity:0;
+    transform:translate(-50%,4px);
+    transition:opacity 0.4s ease, transform 0.4s ease;
+    pointer-events:none;
+    text-align:left;
+  }
+  .tulip-note.show{ opacity:1; transform:translate(-50%,-6px); }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+  }
+
+  @media (max-width:560px){
+    .scene-section{ padding:10vh 6vw; }
+    .poem-card{ padding:1.7rem 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="intro">
+  <canvas id="introCanvas"></canvas>
+  <div class="intro-content">
+    <h1 class="intro-title" id="introTitle">TULIPS</h1>
+    <p class="intro-quote" id="introQuote">If flowers could remember<br>the people they were given to,<br>I think tulips would remember you.</p>
+    <button class="enter-btn" id="walkBtn">Walk Among Them</button>
+  </div>
+  <button class="intro-skip" id="skipIntro">skip</button>
+</div>
+
+<canvas id="field"></canvas>
+<div class="vignette"></div>
+
+<main>
+
+  <section class="scene-section" id="s0" data-scene="0">
+    <div class="scene-label">
+      <span class="roman">I</span>
+      <span class="scene-name">The First Tulip</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>There was only one flower<br>I noticed that morning.</p>
+        <p>Not because it was the brightest,<br>but because, without meaning to,<br>it stood exactly the way you stand<br>when you think no one's looking.</p>
+      </div>
+      <div class="poem-card">
+        <p>I did not know yet<br>that noticing was the beginning of anything.</p>
+        <p>I only knew I kept coming back<br>to the same spot in the field,<br>as if the flower<br>might explain itself eventually.</p>
+        <span class="note">— the first entry</span>
+      </div>
+    </div>
+    <div class="scroll-cue">walk on</div>
+    <p class="hint-note">tip: find the rainbow tulip and click it</p>
+  </section>
+
+  <section class="scene-section" id="s1" data-scene="1">
+    <div class="scene-label">
+      <span class="roman">II</span>
+      <span class="scene-name">A Field of Tulips</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>Nobody warns you<br>that falling in love</p>
+        <p>looks a lot like standing still<br>while everything around you<br>learns how to move differently.</p>
+      </div>
+      <div class="poem-card">
+        <p>I have run out of quiet ways<br>to say I noticed —</p>
+        <p>the tilt of your attention,<br>the patience in your hands,<br>the way you make ordinary things<br>look considered.</p>
+      </div>
+      <div class="poem-card">
+        <p>Tuesday used to be<br>just a word for waiting.</p>
+        <p>Now it's the day<br>you told me something true<br>and didn't seem to notice<br>that I'd remember it forever.</p>
+      </div>
+      <div class="poem-card">
+        <p>I stopped counting exits<br>the way I used to.</p>
+        <p>Some rooms you walk into<br>already knowing where the door is.<br>This wasn't one of them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section" id="s2" data-scene="2">
+    <div class="scene-label">
+      <span class="roman">III</span>
+      <span class="scene-name">Red Tulips</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>Red, they say, is the color of wanting.</p>
+        <p>I think it's closer<br>to the color of staying —<br>of choosing, again,<br>on the days choosing isn't easy.</p>
+      </div>
+      <div class="poem-card centerpiece">
+        <p>I want to tell you something<br>and I am afraid it will sound too simple:</p>
+        <p>I have stopped imagining<br>a version of my life<br>where I am not trying to reach you.</p>
+        <p>Every ordinary tenderness —<br>your name in my throat,<br>the specific quiet of your kitchen,<br>the sound you make deciding something —</p>
+        <p>these are not small things to me.<br>They are the whole reason<br>I keep choosing this red.</p>
+      </div>
+      <div class="poem-card">
+        <p>I am careful with you<br>the way you are careful<br>with something that blooms<br>for such a short, deliberate time —</p>
+        <p>not because I expect to lose it,<br>but because I finally understand<br>what it costs to have it at all.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section" id="s3" data-scene="3">
+    <div class="scene-label">
+      <span class="roman">IV</span>
+      <span class="scene-name">Pink Tulips</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>You have a way of smiling<br>like it's an afterthought,</p>
+        <p>like joy simply happened to your face<br>while you were busy doing something else.</p>
+      </div>
+      <div class="poem-card">
+        <p>I keep the small gestures —</p>
+        <p>the coat over my shoulders,<br>the second cup you made without asking,<br>the way you slow your steps<br>without seeming to notice you've done it.</p>
+      </div>
+      <div class="poem-card">
+        <p>I check my phone more than I'd like to admit,</p>
+        <p>not for the message itself,<br>but for the particular shape<br>your sentences make<br>when you're thinking of me too.</p>
+      </div>
+      <div class="poem-card">
+        <p>Even now, I could pick your voice<br>out of a hundred rooms.</p>
+        <p>It has become the sound<br>my whole body recognizes as safe.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section" id="s4" data-scene="4">
+    <div class="scene-label">
+      <span class="roman">V</span>
+      <span class="scene-name">White Tulips</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>I don't need the world<br>to know your name.</p>
+        <p>It is enough<br>that my heart does.</p>
+      </div>
+      <div class="poem-card">
+        <p>Some loves are meant to be announced.</p>
+        <p>Ours feels more like weather —<br>present, necessary,<br>never needing an audience to be real.</p>
+      </div>
+      <div class="poem-card">
+        <p>There is a kind of quiet<br>that only happens<br>when you're finally<br>not performing anything for anyone.</p>
+        <p>That's what loving you feels like.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section" id="s5" data-scene="5">
+    <div class="scene-label">
+      <span class="roman">VI</span>
+      <span class="scene-name">The Tulip That Remained</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>The field emptied itself slowly,<br>the way most things do —</p>
+        <p>not all at once,<br>just one quiet absence<br>after another.</p>
+      </div>
+      <div class="poem-card">
+        <p>I kept coming back anyway,<br>half hoping the emptiness was only a season,</p>
+        <p>half already learning<br>how to love what's left.</p>
+      </div>
+      <div class="poem-card">
+        <p>One tulip remained,<br>stubborn or loyal,<br>I could never decide which —</p>
+        <p>maybe love doesn't require you to choose.</p>
+      </div>
+      <div class="poem-card">
+        <p>I visit it sometimes<br>the way you'd visit a sentence<br>you never finished —</p>
+        <p>not to change the ending,<br>just to remember you meant it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section" id="s6" data-scene="6">
+    <div class="scene-label">
+      <span class="roman">VII</span>
+      <span class="scene-name">The Last Garden</span>
+    </div>
+    <div class="gold-divider"></div>
+    <div class="poem-stack">
+      <div class="poem-card">
+        <p>It surprised me,<br>how something could start again<br>without asking permission first —</p>
+        <p>just a few brave stems,<br>deciding on their own<br>that it was worth it.</p>
+      </div>
+      <div class="poem-card">
+        <p>I am learning to love you<br>without needing to keep you —</p>
+        <p>the way you love a season,<br>fully, on purpose,<br>knowing it was never going to stay still for you.</p>
+      </div>
+      <div class="poem-card">
+        <p>Some flowers bloom for a season.<br>Some memories stay forever.</p>
+        <p>I have made my peace<br>with which one you became.</p>
+        <span class="note">— almost the end of the letter</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene-section final" id="s7" data-scene="7">
+    <div class="eyebrow">a small clearing, at dusk</div>
+    <div class="final-quote">
+      <p>If someday<br>you find yourself standing<br>in a field of tulips,</p>
+      <p>and one of them<br>seems to be waiting for you —</p>
+      <p>perhaps it is only a flower.</p>
+      <p>Or perhaps it remembers<br>who it was meant for.</p>
+    </div>
+    <h2 class="final-title">TULIPS</h2>
+    <p class="final-sub">For the person who made ordinary days bloom.</p>
+    <button class="enter-btn" id="beginAgain">Begin Again</button>
+  </section>
+
+</main>
+
+<footer>a love story told entirely through tulips</footer>
+
+<script>
+(function(){
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const html = document.documentElement;
+
+  /* ===================== INTRO ===================== */
+  const intro = document.getElementById('intro');
+  const introCanvas = document.getElementById('introCanvas');
+  const ictx = introCanvas.getContext('2d');
+  const introTitle = document.getElementById('introTitle');
+  const introQuote = document.getElementById('introQuote');
+  const walkBtn = document.getElementById('walkBtn');
+  const skipBtn = document.getElementById('skipIntro');
+
+  let iw, ih, idpr;
+  function resizeIntro(){
+    idpr = Math.min(window.devicePixelRatio||1,2);
+    iw = window.innerWidth; ih = window.innerHeight;
+    introCanvas.width = iw*idpr; introCanvas.height = ih*idpr;
+    introCanvas.style.width = iw+'px'; introCanvas.style.height = ih+'px';
+    ictx.setTransform(idpr,0,0,idpr,0,0);
+    buildIntroTulips();
+    buildIntroSpecks();
+  }
+
+  let introTulips = [];
+  function buildIntroTulips(){
+    introTulips = [];
+    const count = Math.round(iw/26);
+    for(let i=0;i<count;i++){
+      introTulips.push({
+        x: Math.random()*iw,
+        y: ih*0.62 + Math.random()*ih*0.3,
+        h: 40 + Math.random()*40,
+        scale: 0.6 + Math.random()*0.6,
+        appear: Math.random()*3.2,
+        phase: Math.random()*Math.PI*2
+      });
+    }
+  }
+
+  let introSpecks = [];
+  function buildIntroSpecks(){
+    introSpecks = [];
+    const count = Math.round((iw*ih)/24000);
+    for(let i=0;i<count;i++){
+      introSpecks.push({
+        x: Math.random()*iw, y: Math.random()*ih,
+        r: 0.7+Math.random()*1.3,
+        phase: Math.random()*Math.PI*2,
+        speed: 0.3+Math.random()*0.6
+      });
+    }
+  }
+
+  let introStart = null;
+  function drawIntroTulip(tp, elapsed){
+    const localT = elapsed - tp.appear;
+    if(localT < 0) return;
+    const alpha = Math.min(localT/0.9, 1);
+    ictx.save();
+    ictx.globalAlpha = alpha;
+    ictx.translate(tp.x, tp.y);
+    ictx.scale(tp.scale, tp.scale);
+    ictx.strokeStyle = 'rgba(120,70,60,0.55)';
+    ictx.lineWidth = 3;
+    ictx.beginPath();
+    ictx.moveTo(0,0);
+    ictx.quadraticCurveTo(2,-tp.h*0.5,0,-tp.h);
+    ictx.stroke();
+    ictx.translate(0,-tp.h);
+    ictx.fillStyle = 'rgba(150,60,70,0.55)';
+    for(let i=-1;i<=1;i++){
+      ictx.save();
+      ictx.rotate(i*0.32);
+      ictx.beginPath();
+      ictx.moveTo(0,0);
+      ictx.bezierCurveTo(-8,-4,-7,-17,0,-21);
+      ictx.bezierCurveTo(7,-17,8,-4,0,0);
+      ictx.fill();
+      ictx.restore();
+    }
+    ictx.restore();
+  }
+
+  let revealed = false;
+  function introDraw(ts){
+    if(intro.classList.contains('hidden')) return;
+    if(introStart === null) introStart = ts;
+    const elapsed = (ts - introStart)/1000;
+
+    ictx.clearRect(0,0,iw,ih);
+    const g = ictx.createRadialGradient(iw/2, ih*0.5, 10, iw/2, ih*0.5, Math.max(iw,ih)*0.7);
+    g.addColorStop(0, 'rgba(60,30,28,0.9)');
+    g.addColorStop(1, 'rgba(8,9,10,1)');
+    ictx.fillStyle = g;
+    ictx.fillRect(0,0,iw,ih);
+
+    // center warm glow
+    const pulse = 0.5 + 0.5*Math.sin(elapsed*1.1);
+    const glow = ictx.createRadialGradient(iw/2, ih*0.46, 10, iw/2, ih*0.46, Math.min(iw,ih)*0.35);
+    glow.addColorStop(0, `rgba(224,120,90,${0.16+0.06*pulse})`);
+    glow.addColorStop(1, 'rgba(224,120,90,0)');
+    ictx.fillStyle = glow;
+    ictx.fillRect(0,0,iw,ih);
+
+    // specks
+    introSpecks.forEach(s=>{
+      const sy = s.y - (elapsed*6) % (ih+20);
+      const a = 0.3 + 0.4*Math.sin(elapsed*s.speed + s.phase);
+      ictx.fillStyle = `rgba(233,201,138,${Math.max(a,0)})`;
+      ictx.beginPath();
+      ictx.arc(s.x, sy < 0 ? sy+ih+20 : sy, s.r, 0, Math.PI*2);
+      ictx.fill();
+    });
+
+    // tulips fading up out of darkness
+    introTulips.forEach(tp=> drawIntroTulip(tp, reduceMotion ? 5 : elapsed));
+
+    if(!revealed && (reduceMotion || elapsed > 3.6)){
+      revealed = true;
+      introTitle.classList.add('show');
+      introQuote.classList.add('show');
+      walkBtn.classList.add('show');
+    }
+
+    if(!intro.classList.contains('zoom-exit')){
+      requestAnimationFrame(introDraw);
+    }
+  }
+
+  window.addEventListener('resize', ()=>{ if(!intro.classList.contains('hidden')) resizeIntro(); });
+
+  function startIntro(){
+    html.classList.add('no-scroll');
+    intro.classList.remove('hidden','zoom-exit');
+    introStart = null;
+    revealed = false;
+    resizeIntro();
+    if(reduceMotion){
+      introTitle.classList.add('show');
+      introQuote.classList.add('show');
+      walkBtn.classList.add('show');
+    }
+    requestAnimationFrame(introDraw);
+  }
+
+  function exitIntro(){
+    intro.classList.add('zoom-exit');
+    setTimeout(()=>{
+      intro.classList.add('hidden');
+      html.classList.remove('no-scroll');
+    }, reduceMotion ? 0 : 1100);
+  }
+
+  walkBtn.addEventListener('click', exitIntro);
+  skipBtn.addEventListener('click', exitIntro);
+
+  document.getElementById('beginAgain').addEventListener('click', ()=>{
+    window.scrollTo({top:0, behavior:'auto'});
+    startIntro();
+  });
+
+  startIntro();
+
+  /* ===================== MAIN TULIP FIELD ===================== */
+  const canvas = document.getElementById('field');
+  const ctx = canvas.getContext('2d');
+  let w, h, dpr;
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio||1,2);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    canvas.style.width = w+'px'; canvas.style.height = h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    buildPool();
+    buildPollen();
+    buildPetals();
+    buildMist();
+  }
+
+  // ---- scene stops ----
+  const stops = [
+    {top:[253,238,224], bottom:[247,226,207], density:0.02, focus:null,  mist:0.05, fly:0.2, glow:0.3, glowColor:[233,201,138]}, // 0 first tulip
+    {top:[255,233,218], bottom:[246,236,216], density:0.85, focus:null,  mist:0.05, fly:0.3, glow:0.4, glowColor:[233,201,138]}, // 1 field
+    {top:[233,122,92],  bottom:[246,185,138], density:0.8,  focus:'red', mist:0.08, fly:0.4, glow:0.55,glowColor:[240,160,110]}, // 2 red / sunset
+    {top:[255,217,201], bottom:[255,233,223], density:0.8,  focus:'pink',mist:0.06, fly:0.35,glow:0.45,glowColor:[240,200,190]}, // 3 pink golden
+    {top:[238,241,238], bottom:[247,245,240], density:0.75, focus:'white',mist:0.35,fly:0.25,glow:0.3, glowColor:[245,245,240]}, // 4 white mist
+    {top:[205,211,198], bottom:[226,221,208], density:0.04, focus:'red', mist:0.16, fly:0.15,glow:0.2, glowColor:[220,200,170]}, // 5 remained
+    {top:[255,217,168], bottom:[255,237,207], density:0.32, focus:null,  mist:0.08, fly:0.4, glow:0.5, glowColor:[240,190,120]}, // 6 last garden
+    {top:[43,36,64],    bottom:[74,58,92],    density:0.02, focus:'red', mist:0.2,  fly:0.5, glow:0.65,glowColor:[230,150,120]}  // 7 twilight
+  ];
+
+  function lerp(a,b,t){ return a+(b-a)*t; }
+  function lerpColor(a,b,t){ return [Math.round(lerp(a[0],b[0],t)),Math.round(lerp(a[1],b[1],t)),Math.round(lerp(a[2],b[2],t))]; }
+
+  function getSceneState(){
+    const scrollable = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    const frac = Math.min(Math.max(window.scrollY/scrollable,0),1);
+    const segTotal = stops.length-1;
+    const pos = frac*segTotal;
+    const i = Math.min(Math.floor(pos), segTotal-1);
+    const t = pos-i;
+    const a=stops[i], b=stops[i+1];
+    return {
+      top: lerpColor(a.top,b.top,t),
+      bottom: lerpColor(a.bottom,b.bottom,t),
+      density: lerp(a.density,b.density,t),
+      focus: t < 0.5 ? a.focus : b.focus,
+      mist: lerp(a.mist,b.mist,t),
+      fly: lerp(a.fly,b.fly,t),
+      glow: lerp(a.glow,b.glow,t),
+      glowColor: lerpColor(a.glowColor,b.glowColor,t),
+      frac
+    };
+  }
+
+  const colorPalette = {
+    red:['#c0304a','#e0566a'],
+    pink:['#f0a3b5','#eeb3c4'],
+    white:['#f7f3ec','#eef0e6'],
+    purple:['#b490c8'],
+    yellow:['#f0c46a']
+  };
+  function pickColor(){
+    const roll = Math.random();
+    if(roll < 0.32) return {cat:'red', fill:colorPalette.red[Math.floor(Math.random()*2)]};
+    if(roll < 0.62) return {cat:'pink', fill:colorPalette.pink[Math.floor(Math.random()*2)]};
+    if(roll < 0.84) return {cat:'white', fill:colorPalette.white[Math.floor(Math.random()*2)]};
+    if(roll < 0.93) return {cat:'purple', fill:colorPalette.purple[0]};
+    return {cat:'yellow', fill:colorPalette.yellow[0]};
+  }
+
+  let pool = [];
+  function buildPool(){
+    pool = [];
+    const rows = 4;
+    for(let r=0;r<rows;r++){
+      const rowY = h - 18 - r*32;
+      const count = Math.round(w / (22 - r*2));
+      for(let i=0;i<count;i++){
+        const c = pickColor();
+        pool.push({
+          x: Math.random()*w,
+          y: rowY + Math.random()*8,
+          height: 44 + Math.random()*30 - r*5,
+          color: c.fill,
+          cat: c.cat,
+          scale: 0.7 + Math.random()*0.5 - r*0.07,
+          phase: Math.random()*Math.PI*2,
+          swaySpeed: 0.4 + Math.random()*0.4,
+          rank: Math.random(),
+          wobble: 0
+        });
+      }
+    }
+    pool.sort((a,b)=> a.rank-b.rank);
+    // the very first-ranked tulip stays near center stage for narrative continuity —
+    // this is the one-of-a-kind rainbow tulip that always carries the hidden message
+    if(pool.length){
+      pool[0].x = w*0.5 + (Math.random()-0.5)*40;
+      pool[0].y = h - 40;
+      pool[0].cat = 'rainbow';
+      pool[0].color = null;
+      pool[0].scale = 1.3;
+      pool[0].special = true;
+    }
+  }
+
+  function drawTulip(tp, windAngle, opacity, time){
+    if(opacity <= 0.01) return;
+    const {x,y,height,color,scale} = tp;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    ctx.translate(x,y);
+    ctx.scale(scale,scale);
+    ctx.rotate(windAngle);
+
+    ctx.strokeStyle = 'rgba(92,138,82,0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(2,-height*0.5,0,-height);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(92,138,82,0.8)';
+    ctx.beginPath();
+    ctx.ellipse(-4,-height*0.35,9,3.4,-0.5,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.translate(0,-height);
+
+    if(tp.special){
+      // one-of-a-kind rainbow tulip — shimmering hue-cycling gradient
+      const hueShift = (time * 0.6) % 360;
+      const grad = ctx.createLinearGradient(-9, -24, 9, 0);
+      const hues = [0, 60, 120, 180, 240, 300];
+      hues.forEach((hue, idx)=>{
+        grad.addColorStop(idx/(hues.length-1), `hsl(${(hue+hueShift)%360}, 78%, 65%)`);
+      });
+      ctx.fillStyle = grad;
+      ctx.shadowColor = `hsla(${hueShift}, 90%, 70%, 0.55)`;
+      ctx.shadowBlur = 14;
+    } else {
+      ctx.fillStyle = color;
+    }
+
+    for(let i=-1;i<=1;i++){
+      ctx.save();
+      ctx.rotate(i*0.32);
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.bezierCurveTo(-9,-4,-8,-19,0,-24);
+      ctx.bezierCurveTo(8,-19,9,-4,0,0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ---- pollen ----
+  let pollen = [];
+  function buildPollen(){
+    pollen = [];
+    const count = Math.round((w*h)/32000);
+    for(let i=0;i<count;i++){
+      pollen.push({ baseX:Math.random()*w, baseY:Math.random()*h, r:0.8+Math.random()*1.3, phase:Math.random()*Math.PI*2, speed:0.2+Math.random()*0.4, rise:0.14+Math.random()*0.18 });
+    }
+  }
+
+  // ---- falling petals ----
+  let petals = [];
+  function buildPetals(){
+    petals = [];
+    const count = Math.round((w*h)/72000);
+    for(let i=0;i<count;i++) petals.push(newPetal(true));
+  }
+  function newPetal(randomY){
+    return { x:Math.random()*w, y:randomY?Math.random()*h:-10, r:3+Math.random()*3, color:pickColor().fill,
+      speed:0.28+Math.random()*0.4, sway:Math.random()*Math.PI*2, swaySpeed:0.4+Math.random()*0.6,
+      rot:Math.random()*Math.PI*2, rotSpeed:(Math.random()-0.5)*0.02 };
+  }
+
+  // ---- mist ----
+  let mistBlobs = [];
+  function buildMist(){
+    mistBlobs = [];
+    for(let i=0;i<6;i++){
+      mistBlobs.push({ x:Math.random()*w, y:h*0.6+Math.random()*h*0.35, r:150+Math.random()*180, speed:0.05+Math.random()*0.08, dir:Math.random()<0.5?1:-1 });
+    }
+  }
+
+  let mouse = {x:-9999,y:-9999,active:false};
+  let hoveredTulip = null;
+  function findNearestTulip(cx, cy){
+    let nearest = null, nearestDist = Infinity;
+    pool.forEach(tp=>{
+      if(!tp.special) return;
+      const bx = tp.x, by = tp.y - tp.height*0.9;
+      const radius = 70 * Math.max(tp.scale, 0.6);
+      const d = Math.hypot(bx-cx, by-cy);
+      if(d < radius && d < nearestDist){ nearestDist = d; nearest = tp; }
+    });
+    return nearest;
+  }
+  window.addEventListener('mousemove', e=>{
+    mouse.x=e.clientX; mouse.y=e.clientY; mouse.active=true;
+    hoveredTulip = findNearestTulip(mouse.x, mouse.y);
+    canvas.style.cursor = hoveredTulip ? 'pointer' : 'default';
+  });
+  window.addEventListener('mouseleave', ()=>{ mouse.active=false; hoveredTulip=null; });
+  window.addEventListener('touchmove', e=>{ if(e.touches[0]){ mouse.x=e.touches[0].clientX; mouse.y=e.touches[0].clientY; mouse.active=true; hoveredTulip = findNearestTulip(mouse.x, mouse.y); } }, {passive:true});
+
+  function smoothstep(edge0, edge1, v){
+    const t = Math.min(Math.max((v-edge0)/(edge1-edge0),0),1);
+    return t*t*(3-2*t);
+  }
+
+  let t = 0;
+  function draw(){
+    t += 1;
+    const state = getSceneState();
+
+    const g = ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0, `rgb(${state.top.join(',')})`);
+    g.addColorStop(1, `rgb(${state.bottom.join(',')})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+
+    // ambient glow (sun / spotlight)
+    const gx = w*0.5, gy = h*0.28;
+    const gr = Math.min(w,h)*0.5;
+    const glowGrad = ctx.createRadialGradient(gx,gy,10,gx,gy,gr);
+    glowGrad.addColorStop(0, `rgba(${state.glowColor.join(',')},${0.35*state.glow})`);
+    glowGrad.addColorStop(1, `rgba(${state.glowColor.join(',')},0)`);
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0,0,w,h);
+
+    // pollen
+    pollen.forEach(p=>{
+      const px = p.baseX + Math.sin(t*0.01*p.speed+p.phase)*14;
+      const py = p.baseY - ((t*p.rise) % (h+40));
+      const glow = (0.4+0.6*Math.sin(t*0.03*p.speed+p.phase)) * state.fly;
+      ctx.fillStyle = `rgba(233,201,138,${0.55*glow})`;
+      ctx.beginPath();
+      ctx.arc(px,py,p.r,0,Math.PI*2);
+      ctx.fill();
+    });
+
+    // spotlight glow behind the signature tulip when field is sparse
+    if(pool.length && (1-state.density) > 0.5){
+      const signature = pool[0];
+      const spot = ctx.createRadialGradient(signature.x, signature.y-signature.height*0.6, 5, signature.x, signature.y-signature.height*0.6, 90);
+      spot.addColorStop(0, `rgba(240,160,110,${0.28*(1-state.density)})`);
+      spot.addColorStop(1, 'rgba(240,160,110,0)');
+      ctx.fillStyle = spot;
+      ctx.beginPath();
+      ctx.arc(signature.x, signature.y-signature.height*0.6, 90, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // hover highlight so the clickable bloom is visible
+    if(hoveredTulip){
+      const hx = hoveredTulip.x, hy = hoveredTulip.y - hoveredTulip.height*0.9;
+      const pulse = 0.55 + 0.35*Math.sin(t*0.08);
+      const ring = ctx.createRadialGradient(hx,hy,4,hx,hy,34);
+      ring.addColorStop(0, `rgba(255,236,200,${0.5*pulse})`);
+      ring.addColorStop(1, 'rgba(255,236,200,0)');
+      ctx.fillStyle = ring;
+      ctx.beginPath();
+      ctx.arc(hx,hy,34,0,Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,246,224,${0.55*pulse})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(hx,hy,18,0,Math.PI*2);
+      ctx.stroke();
+    }
+
+    // tulip field
+    pool.forEach(tp=>{
+      let vis = smoothstep(state.density-0.06, state.density+0.06, 1 - tp.rank);
+      if(state.focus && !tp.special){
+        vis *= (tp.cat === state.focus) ? 1 : 0.32;
+      }
+      if(vis <= 0.02) return;
+      const baseSway = Math.sin(t*0.01*tp.swaySpeed+tp.phase)*0.06;
+      let wind = baseSway;
+      if(mouse.active && !tp.special){
+        const dx = tp.x-mouse.x, dy = tp.y-mouse.y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < 160){
+          wind += (1-dist/160)*0.35*Math.sign(dx||1);
+        }
+      }
+      drawTulip(tp, wind, vis, t);
+    });
+
+    // falling petals
+    petals.forEach(p=>{
+      if(!reduceMotion){
+        p.y += p.speed;
+        p.sway += 0.01*p.swaySpeed;
+        p.x += Math.sin(p.sway)*0.5;
+        p.rot += p.rotSpeed;
+      }
+      if(p.y > h+10) Object.assign(p, newPetal(false));
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.ellipse(0,0,p.r,p.r*0.6,0,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // mist
+    if(state.mist > 0.02){
+      mistBlobs.forEach(m=>{
+        if(!reduceMotion) m.x += m.speed*m.dir;
+        if(m.x > w+m.r) m.x = -m.r;
+        if(m.x < -m.r) m.x = w+m.r;
+        const grad = ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,m.r);
+        grad.addColorStop(0, `rgba(240,240,238,${state.mist*0.28})`);
+        grad.addColorStop(1, 'rgba(240,240,238,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(m.x,m.y,m.r,0,Math.PI*2);
+        ctx.fill();
+      });
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+
+  /* ===================== CLICK-TO-REVEAL HIDDEN SENTENCES ===================== */
+  const hiddenLines = [
+    "You'd have liked this one — it opens slowly, like you did.",
+    "I never got tired of watching you notice small things.",
+    "This one remembers your laugh. I'm not sure how, but it does.",
+    "Some mornings I still save the good light for you.",
+    "If I could only keep one thing, it would be your ordinary days.",
+    "This color reminded me of the sweater you wore that October.",
+    "I planted this one the day I stopped waiting for a reply.",
+    "Even the wind here seems to know your name.",
+    "This is where I stood the last time I meant to tell you.",
+    "Still here. Still yours, in whatever way that's allowed."
+  ];
+
+  window.addEventListener('click', (e)=>{
+    const cx = e.clientX, cy = e.clientY;
+    const nearest = findNearestTulip(cx, cy);
+    if(!nearest) return;
+    const note = document.createElement('div');
+    note.className = 'tulip-note';
+    note.textContent = hiddenLines[Math.floor(Math.random()*hiddenLines.length)];
+    note.style.left = cx+'px';
+    note.style.top = (cy-16)+'px';
+    document.body.appendChild(note);
+    requestAnimationFrame(()=> note.classList.add('show'));
+    setTimeout(()=>{
+      note.classList.remove('show');
+      setTimeout(()=> note.remove(), 450);
+    }, 3200);
+  });
+
+  /* ===================== POEM CARD REVEAL ===================== */
+  const cards = document.querySelectorAll('.poem-card');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.22 });
+  cards.forEach(c=> io.observe(c));
+
+})();
+</script>
+
+</body>
+</html>
